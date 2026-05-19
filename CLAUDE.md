@@ -27,7 +27,13 @@ python pedestrian_tracker.py [--mode {pedestrian,multi}]
                              [--save-video [NAME]] [--no-log]
 ```
 
-`--save-video [NAME]` records the annotated feed to `NAME.mp4` (or `video_<timestamp>.mp4` if NAME is omitted) and, when NAME is given, pins the CSV log to `NAME.csv` so the pair share a base name. `--no-log` skips the CSV entirely — useful for visual-only test runs.
+`--save-video [NAME]` records the annotated feed. With `NAME`, the paired `NAME.csv` + `NAME.mp4` are dropped into [logs/](logs/). Without `NAME`, the run falls back to `misc_logs/video_<timestamp>.mp4` alongside the timestamped CSV. `--no-log` skips the CSV entirely — useful for visual-only test runs.
+
+## Output layout
+- [logs/](logs/) — paired `NAME.csv` + `NAME.mp4` from deliberately labelled runs (`--save-video NAME`). CSVs are tracked in git; videos are excluded by `*.mp4`.
+- [misc_logs/](misc_logs/) — default timestamped outputs (`pedestrian_log_*.csv`, `object_log_*.csv`, `video_*.mp4`) from unlabelled runs. The whole directory is gitignored — treat it as a scratchpad.
+
+Both directories are auto-created on first run; the operator can override by passing `--save-video path/to/name` with an explicit parent dir.
 
 ## Data collection setups
 Two rigs are planned for this project:
@@ -37,13 +43,14 @@ Two rigs are planned for this project:
 Toggle via `--camera-motion {static,moving}`; default is `static` to avoid silently treating a tripod run as a moving rig.
 
 ## Pipeline
-ZED grab → SDK-side class filter → persistent-ID tracking → OpenCV bbox overlay (per-class color) → timestamped CSV (`pedestrian_log_*.csv` or `object_log_*.csv`).
+ZED grab → SDK-side class filter → persistent-ID tracking → OpenCV bbox overlay (per-class color) → CSV log (`logs/NAME.csv` for named runs, else `misc_logs/pedestrian_log_*.csv` / `misc_logs/object_log_*.csv`).
 
 ## Conventions baked into the code
-- Tunables (resolution, FPS, model, default mode, camera motion, class colors) live at the top of [pedestrian_tracker.py](pedestrian_tracker.py#L32-L73) — no magic numbers in the loop.
-- Camera motion is selectable: `static` (default) pins the SDK pose; `moving` lets the SDK track ego-motion. See [enable_tracking](pedestrian_tracker.py#L114).
+- Tunables (resolution, FPS, model, output dirs, default mode, camera motion, class colors) live at the top of [pedestrian_tracker.py](pedestrian_tracker.py#L32-L80) — no magic numbers in the loop.
+- Output routing: named runs land in `LOGS_DIR` (paired CSV + MP4), unlabelled runs in `MISC_LOGS_DIR` (timestamped). Both constants in [pedestrian_tracker.py:43-48](pedestrian_tracker.py#L43-L48).
+- Camera motion is selectable: `static` (default) pins the SDK pose; `moving` lets the SDK track ego-motion. See [enable_tracking](pedestrian_tracker.py#L121).
 - Class filtering happens SDK-side via `object_class_filter`, not in a Python `if` per frame.
-- CSV schema differs between `pedestrian` and `multi` modes — see [run_tracker](pedestrian_tracker.py#L207-L211).
+- CSV schema differs between `pedestrian` and `multi` modes — see [run_tracker](pedestrian_tracker.py#L219-L223).
 - Cleanup (camera close, log flush, window destroy) must always run — wrapped in `try/finally`.
 
 ## Valid classes

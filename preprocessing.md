@@ -43,11 +43,17 @@ touches the raw CSV.
 A single new file, `preprocess.py`, callable from the command line:
 
 ```
-python preprocess.py logs/pedestrian_log_*.csv \
+python preprocess.py logs/*.csv misc_logs/pedestrian_log_*.csv \
                      --out dataset.npz \
                      --obs-len 16 --pred-len 24 --stride 1 \
                      --rig static
 ```
+
+Recording writes labelled runs to `logs/NAME.csv` and unlabelled runs to
+`misc_logs/pedestrian_log_*.csv` / `misc_logs/object_log_*.csv` (see
+[data_collection.md §3](data_collection.md#L36-L42)). The preprocessor takes any
+mix of CSVs and treats each input file as its own session for ID disambiguation,
+so the choice of glob just controls which sessions enter the dataset.
 
 Internal structure: each stage below is a **pure function** that takes a
 DataFrame (or dict of DataFrames) and returns one. This makes every stage
@@ -368,7 +374,7 @@ A `report.json` next to the `.npz`:
     "speed_max_mps": 4.0
   },
   "input": {
-    "files": ["pedestrian_log_2026-05-14_15-22.csv", "..."],
+    "files": ["baton.csv", "freewalk.csv", "pedestrian_log_2026-05-14_15-22.csv", "..."],
     "rows_total": 12483,
     "tracks_raw": 69
   },

@@ -12,10 +12,16 @@ env/
 # Binary wheels (pyzed, PyOpenGL) — install per-machine
 *.whl
 
-# Recorded video output
+# Recorded video output (videos are too large for git; named NAME.mp4 in logs/
+# are still ignored here — keep the paired NAME.csv tracked instead).
 *.mp4
 
-# Timestamped run logs (keep named-run CSVs like baton.csv, freewalk.csv)
+# Scratchpad for unlabelled runs — timestamped CSVs + videos land here.
+# Named runs go to logs/ and stay tracked.
+misc_logs/
+
+# Legacy patterns kept in case the script is run from an older checkout that
+# wrote timestamped output to the repo root.
 pedestrian_log_*.csv
 object_log_*.csv
 video_*.mp4

@@ -40,6 +40,13 @@ PREDICTION_TIMEOUT_S = 3.0               # Seconds to keep a track alive in SEAR
                                           # Default SDK value is ~0.2s — too short for real occlusions (pole, parked car).
                                           # 3s catches most short occlusions while still dropping truly lost tracks.
 
+# --- Output directories ---
+# Named runs (`--save-video NAME`) write the paired NAME.csv + NAME.mp4 to LOGS_DIR.
+# Default timestamped outputs (no NAME) go to MISC_LOGS_DIR so the curated `logs/`
+# tree only holds runs the operator deliberately labelled.
+LOGS_DIR = Path("logs")
+MISC_LOGS_DIR = Path("misc_logs")
+
 # --- Detection mode defaults ---
 # Default mode if --mode is not supplied. Either "pedestrian" or "multi".
 DEFAULT_MODE = "pedestrian"
@@ -185,11 +192,15 @@ def run_tracker(mode: str,
     detection_runtime.object_class_filter = active_classes
 
     # --- Resolve shared output base name (drives both video + log filenames) ---
+    # Bare names (no parent dir) are routed into LOGS_DIR so named runs live
+    # together; an explicit path the operator passed in is respected as-is.
     base_path: Path | None = None
     if output_name is not None:
         base_path = Path(output_name)
         if base_path.suffix.lower() == ".mp4":
             base_path = base_path.with_suffix("")
+        if base_path.parent == Path("."):
+            base_path = LOGS_DIR / base_path
 
     # --- Set up CSV log file (schema follows mode) ---
     log_file = None
@@ -200,7 +211,8 @@ def run_tracker(mode: str,
             log_path = base_path.with_suffix(".csv")
         else:
             log_prefix = "object_log" if is_multi else "pedestrian_log"
-            log_path = Path(f"{log_prefix}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv")
+            log_path = MISC_LOGS_DIR / f"{log_prefix}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
         log_file = open(log_path, "w", newline="")
         csv_writer = csv.writer(log_file)
         if is_multi:
@@ -220,7 +232,8 @@ def run_tracker(mode: str,
         if base_path is not None:
             video_path = base_path.with_suffix(".mp4")
         else:
-            video_path = Path(f"video_{datetime.now().strftime('%Y%m%d_%H%M%S')}.mp4")
+            video_path = MISC_LOGS_DIR / f"video_{datetime.now().strftime('%Y%m%d_%H%M%S')}.mp4"
+        video_path.parent.mkdir(parents=True, exist_ok=True)
         print(f"Recording video to: {video_path}")
 
     frame_count = 0
@@ -393,9 +406,9 @@ def parse_args() -> argparse.Namespace:
         default=None,
         metavar="NAME",
         help=("Record the annotated feed and save on exit. Pass a base name "
-              "(e.g. --save-video walk_01) to control the filename; the CSV log "
-              "will share that name. With no value, falls back to "
-              "video_<timestamp>.mp4."),
+              "(e.g. --save-video walk_01) to drop the paired NAME.csv + NAME.mp4 "
+              "into logs/. With no value, falls back to "
+              "misc_logs/video_<timestamp>.mp4 alongside the timestamped CSV."),
     )
     parser.add_argument(
         "--no-log",

@@ -35,7 +35,12 @@ Rationale:
 
 ## 3. Recording layer (implemented)
 
-**Outputs.** Each session writes a timestamped CSV (`pedestrian_log_*.csv` or `object_log_*.csv`). `--save-video NAME` additionally records the annotated feed to `NAME.mp4` and pins the CSV to `NAME.csv` so the pair share a base name (omit `NAME` to fall back to a timestamped default). `--no-log` skips the CSV entirely — only useful for visual-only test runs and **not** for data collection sessions, since the trajectory data is the whole point.
+**Outputs.** Output routing depends on whether the run is labelled:
+
+- **Labelled runs** (`--save-video NAME`) drop the paired `logs/NAME.csv` + `logs/NAME.mp4` together — this is the canonical layout for data collection sessions.
+- **Unlabelled runs** (no `--save-video NAME`) write timestamped defaults to `misc_logs/` (`misc_logs/pedestrian_log_*.csv` or `misc_logs/object_log_*.csv`, and `misc_logs/video_<timestamp>.mp4` if video was requested with no name). The whole `misc_logs/` directory is gitignored — treat it as a scratchpad for quick checks, **not** as a place to land trajectory data you intend to keep.
+
+`--no-log` skips the CSV entirely — only useful for visual-only test runs and **not** for data collection sessions, since the trajectory data is the whole point. Both directories are auto-created on first run; an operator who passes `--save-video path/with/parent/dir` overrides the routing and the path is respected as-is.
 
 ### 3.1 Capture settings
 
@@ -76,12 +81,12 @@ Implications for downstream modeling:
 Two modes, same idea. Tracking state is included so preprocessing can distinguish
 measured positions from SDK-extrapolated ones.
 
-**`pedestrian` mode** (`pedestrian_log_*.csv`):
+**`pedestrian` mode** (`logs/NAME.csv` or `misc_logs/pedestrian_log_*.csv`):
 ```
 frame, timestamp_ms, person_id, x_m, y_m, z_m, confidence, tracking_state
 ```
 
-**`multi` mode** (`object_log_*.csv`):
+**`multi` mode** (`logs/NAME.csv` or `misc_logs/object_log_*.csv`):
 ```
 frame, timestamp_ms, object_id, class, x_m, y_m, z_m, confidence, tracking_state
 ```
@@ -166,10 +171,11 @@ These are operational guidelines, not code:
    (b) `tracking_state` is mostly `OK`,
    (c) IDs don't churn excessively (lots of short tracks = bad capture).
 9. **Video sidecar (optional)**: for sessions you might want to revisit
-   qualitatively, pass `--save-video NAME` — the resulting `NAME.mp4` lets you
-   replay detections frame-by-frame next to `NAME.csv`. The video is annotated
-   (bbox + ID + depth), so it's also useful for catching ID-swap patterns by
-   eye before preprocessing.
+   qualitatively, pass `--save-video NAME` — the resulting `logs/NAME.mp4`
+   lets you replay detections frame-by-frame next to `logs/NAME.csv`. The
+   video is annotated (bbox + ID + depth), so it's also useful for catching
+   ID-swap patterns by eye before preprocessing. Naming the run is also what
+   pins it under `logs/` instead of the gitignored `misc_logs/` scratchpad.
 
 ---
 
