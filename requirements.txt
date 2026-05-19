@@ -1,0 +1,12 @@
+# Runtime deps for pedestrian_tracker.py and preprocess.py.
+#
+# pyzed is NOT on PyPI. Install it from the wheel that ships with the
+# ZED SDK (this repo's pyzed-5.2-cp314-cp314-win_amd64.whl matches SDK 5.2
+# on Python 3.14 / Windows x64). Run:
+#     pip install path\to\pyzed-<version>-<py>-<py>-<platform>.whl
+# See https://www.stereolabs.com/docs/app-development/python/install for
+# details on matching SDK version to Python ABI.
+
+numpy>=2.0,<3
+opencv-python>=4.10
+pandas>=2.2

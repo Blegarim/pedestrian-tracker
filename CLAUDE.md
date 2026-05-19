@@ -8,6 +8,13 @@ Single-file prototype that drives a **ZED 2i** stereo camera for real-time objec
 - OpenCV for display / overlay
 - Standard lib `csv` for logs
 
+## Setup
+PyPI deps are pinned in [requirements.txt](requirements.txt):
+```
+pip install -r requirements.txt
+```
+`pyzed` is **not** on PyPI — install it from the wheel that ships with the matching ZED SDK release (e.g. `pip install pyzed-5.2-cp314-cp314-win_amd64.whl` for SDK 5.2 on Python 3.14 / Windows x64). The wheel must match both your SDK version and the active Python ABI.
+
 ## Entry point
 [pedestrian_tracker.py](pedestrian_tracker.py) is the whole app. Run:
 
