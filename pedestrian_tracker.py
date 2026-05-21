@@ -6,17 +6,8 @@ Real-time object detection, tracking, and CSV logging using the ZED 2i camera.
 Pipeline: ZED camera → AI detection (class-filtered) → persistent ID tracking
 → OpenCV bounding-box overlay → timestamped CSV log.
 
-Usage:
-    python pedestrian_tracker.py [--mode {pedestrian,multi}]
-                                 [--classes CLASS [CLASS ...]]
-                                 [--confidence 0-100] [--no-display]
-                                 [--camera-motion {static,moving}]
-                                 [--save-video [NAME]] [--no-log]
-
-Valid classes: PERSON, VEHICLE, BAG, ANIMAL, ELECTRONICS,
-               FRUIT_VEGETABLE, SPORT
-
-Press 'q' to quit when display is enabled. See --help for details.
+Run `python pedestrian_tracker.py --help` for flags. Press 'q' to quit when
+display is enabled.
 """
 
 import argparse
@@ -32,7 +23,7 @@ from pathlib import Path
 # --- Configuration ---
 
 RESOLUTION = sl.RESOLUTION.HD720        # 1280x720, good balance of speed/quality
-FPS = 30                                 # Camera framerate
+FPS = 30
 DETECTION_MODEL = sl.OBJECT_DETECTION_MODEL.MULTI_CLASS_BOX_FAST  # Lightweight model
 CONFIDENCE_THRESHOLD = 50               # 0-100, ignore detections below this (default; overridable via --confidence)
 DISPLAY_ENABLED = True                   # Default; flip off with --no-display
@@ -48,7 +39,6 @@ LOGS_DIR = Path("logs")
 MISC_LOGS_DIR = Path("misc_logs")
 
 # --- Detection mode defaults ---
-# Default mode if --mode is not supplied. Either "pedestrian" or "multi".
 DEFAULT_MODE = "pedestrian"
 
 # --- Camera motion defaults ---
@@ -108,7 +98,7 @@ def create_camera() -> sl.Camera:
     init_params.camera_resolution = RESOLUTION
     init_params.camera_fps = FPS
     init_params.depth_mode = sl.DEPTH_MODE.NEURAL           # Best depth accuracy
-    init_params.coordinate_units = sl.UNIT.METER            # Positions in meters
+    init_params.coordinate_units = sl.UNIT.METER
     init_params.coordinate_system = sl.COORDINATE_SYSTEM.RIGHT_HANDED_Y_UP
 
     status = zed.open(init_params)
@@ -183,8 +173,8 @@ def run_tracker(mode: str,
 
     # --- Pre-allocate ZED data containers ---
     # These are reused every frame to avoid repeated memory allocation.
-    image = sl.Mat()                    # Will hold the RGB frame
-    objects = sl.Objects()              # Will hold detection results
+    image = sl.Mat()
+    objects = sl.Objects()
     runtime_params = sl.RuntimeParameters()
     detection_runtime = sl.ObjectDetectionRuntimeParameters()
     detection_runtime.detection_confidence_threshold = confidence
@@ -242,7 +232,7 @@ def run_tracker(mode: str,
         while True:
             # --- Grab a new frame ---
             if zed.grab(runtime_params) != sl.ERROR_CODE.SUCCESS:
-                continue    # Skip if frame not ready
+                continue
 
             frame_count += 1
             timestamp_ms = zed.get_timestamp(sl.TIME_REFERENCE.IMAGE).get_milliseconds()
@@ -283,7 +273,6 @@ def run_tracker(mode: str,
 
                 # --- Draw on frame ---
                 if draw_overlays:
-                    # Bounding box (2D pixel coordinates)
                     bbox = obj.bounding_box_2d
                     if len(bbox) >= 4:
                         top_left = (int(bbox[0][0]), int(bbox[0][1]))
@@ -352,14 +341,7 @@ VALID_CLASS_NAMES = ["PERSON", "VEHICLE", "BAG", "ANIMAL",
 
 
 def parse_args() -> argparse.Namespace:
-    """Define and parse command-line arguments.
-
-    Flags:
-        --mode {pedestrian,multi}   Choose detection mode (default: pedestrian).
-        --classes CLASS [CLASS ...] Override multi-mode class set (ignored in pedestrian mode).
-        --confidence INT            Detection confidence threshold 0-100.
-        --no-display                Headless mode (skip OpenCV window).
-    """
+    """Define and parse command-line arguments."""
     parser = argparse.ArgumentParser(
         description="Pedestrian / object tracker using the ZED 2i camera.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
